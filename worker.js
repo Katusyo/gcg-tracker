@@ -89,12 +89,12 @@ async function handleRequest(request, env, fetchImpl = fetch) {
       headers: responseHeaders,
     });
   } catch (error) {
-    return jsonResponse(502, { error: "Could not reach the TCG API." }, origin);
+    return jsonResponse(502, { error: `Could not reach the TCG API: ${error.message}` }, origin);
   }
 }
 
 export default {
-  fetch: handleRequest,
+  fetch: (request, env) => handleRequest(request, env),
 };
 
 export { handleRequest };
