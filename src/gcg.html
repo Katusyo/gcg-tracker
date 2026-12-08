@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111827" />
+    <meta
+      name="description"
+      content="Search Gundam Card Game cards and build your deck."
+    />
+    <title>Gundam Deck Lab</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Gundam Deck Lab home">
+          <span class="brand-mark" aria-hidden="true">G</span>
+          <span>GUNDAM <strong>DECK LAB</strong></span>
+        </a>
+        <span class="topbar-label">CARD GAME DECK BUILDER</span>
+      </header>
+
+      <main>
+        <section class="intro">
+          <p class="eyebrow">YOUR NEXT BUILD STARTS HERE</p>
+          <h1>Build your <span>battle plan.</span></h1>
+          <p class="intro-copy">
+            Find your cards, tune your colors, and keep your deck ready for the
+            next battle.
+          </p>
+        </section>
+
+        <section class="workspace" aria-label="Deck builder">
+          <div class="builder-column">
+            <section class="panel search-panel" aria-labelledby="search-title">
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">CARD DATABASE</p>
+                  <h2 id="search-title">Find your cards</h2>
+                </div>
+                <span class="section-index">01</span>
+              </div>
+
+              <form id="search-form" class="search-form">
+                <label for="search-query">Search by card name</label>
+                <div class="search-control">
+                  <input
+                    id="search-query"
+                    name="query"
+                    type="search"
+                    placeholder="Try “Gundam” or “Char”"
+                    autocomplete="off"
+                    required
+                  />
+                  <button class="button button-primary" id="search-button" type="submit">
+                    Search cards
+                  </button>
+                </div>
+              </form>
+
+              <p id="search-status" class="message" role="status" aria-live="polite">
+                Search the card database by name.
+              </p>
+              <div id="search-results" class="results-list" aria-live="polite"></div>
+            </section>
+          </div>
+
+          <section class="panel deck-panel" aria-labelledby="deck-title">
+            <div class="section-heading deck-heading">
+              <div>
+                <p class="eyebrow">YOUR COLLECTION</p>
+                <h2 id="deck-title">Deck list</h2>
+              </div>
+              <span class="section-index">02</span>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-card">
+                <span class="stat-label">TOTAL CARDS</span>
+                <strong id="card-count" class="stat-value">0 <small>/ 50</small></strong>
+                <span id="count-message" class="stat-note">Add cards to get started</span>
+              </div>
+              <div class="stat-card value-stat">
+                <span class="stat-label">DECK VALUE</span>
+                <strong id="deck-value" class="stat-value">$0.00</strong>
+                <span class="stat-note">Estimated market value · USD</span>
+              </div>
+            </div>
+
+            <div id="deck-warning" class="deck-warning" role="status">
+              <span class="warning-icon" aria-hidden="true">!</span>
+              <span>Your deck needs <strong>50 cards</strong> to be complete.</span>
+            </div>
+            <p id="deck-status" class="deck-status" role="status" aria-live="polite">
+              Deck changes save automatically in this browser.
+            </p>
+
+            <div class="deck-toolbar">
+              <label for="color-filter">Show</label>
+              <select id="color-filter" aria-label="Filter deck by color">
+                <option value="all">All colors</option>
+                <option value="red">Red</option>
+                <option value="purple">Purple</option>
+                <option value="blue">Blue</option>
+                <option value="white">White</option>
+                <option value="green">Green</option>
+              </select>
+              <span id="visible-count" class="visible-count">0 cards</span>
+            </div>
+
+            <div id="deck-list" class="deck-list"></div>
+            <div id="empty-deck" class="empty-state">
+              <span class="empty-icon" aria-hidden="true">＋</span>
+              <strong>Your deck is waiting</strong>
+              <span>Search for a card and add it to your list.</span>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <footer>
+        <span>GUNDAM DECK LAB</span>
+        <span>Unofficial fan-made deck builder</span>
+      </footer>
+    </div>
+  </body>
+</html>
