@@ -58,6 +58,38 @@
                 </div>
               </form>
 
+              <details class="settings">
+                <summary>
+                  <span class="settings-title">API settings</span>
+                  <span class="settings-hint">Configure this browser</span>
+                </summary>
+                <form id="settings-form" class="settings-form">
+                  <label for="api-key">TCG API key</label>
+                  <div class="settings-control">
+                    <input
+                      id="api-key"
+                      name="apiKey"
+                      type="password"
+                      placeholder="Paste your API key"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                    <button class="button button-secondary" type="submit">Save key</button>
+                    <button class="button button-clear" id="clear-api-key" type="button">Clear</button>
+                  </div>
+                  <p class="fine-print">
+                    Saved only in this browser. Searches go through the local
+                    proxy and send your key to the TCG API.
+                  </p>
+                  <p id="settings-status" class="inline-status" role="status"></p>
+                </form>
+              </details>
+
+              <p id="search-unavailable" class="message error" hidden>
+                Card search is available in the local app only. Run
+                <code>npm start</code> to use your local API proxy; GitHub Pages
+                cannot securely proxy the API.
+              </p>
               <p id="search-status" class="message" role="status" aria-live="polite">
                 Search the card database by name.
               </p>
