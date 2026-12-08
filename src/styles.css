@@ -193,14 +193,6 @@ h2 {
   font-size: 9px;
 }
 
-.search-form > label {
-  display: block;
-  margin-bottom: 8px;
-  color: #bbc1cd;
-  font-size: 12px;
-  font-weight: 600;
-}
-
 .search-control {
   display: flex;
   gap: 8px;
@@ -254,6 +246,115 @@ input::placeholder {
 .button-primary:hover:not(:disabled),
 .button-add:hover {
   background: #ff7065;
+}
+
+.search-form > label,
+.settings-form > label {
+  display: block;
+  margin-bottom: 8px;
+  color: #bbc1cd;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings {
+  margin-top: 17px;
+  padding: 13px 0;
+  border-top: 1px solid #2b3240;
+  border-bottom: 1px solid #2b3240;
+}
+
+.settings summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.settings summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings summary::after {
+  content: "+";
+  color: #abb3c2;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.settings[open] summary::after {
+  content: "−";
+}
+
+.settings-title {
+  color: #d7dbe4;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.settings-hint,
+.fine-print {
+  color: #838c9c;
+  font-size: 10px;
+}
+
+.settings-form {
+  padding-top: 14px;
+}
+
+.settings-control {
+  display: flex;
+  gap: 7px;
+}
+
+.settings-control input {
+  flex: 1;
+  width: 100%;
+  min-width: 90px;
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.button-secondary,
+.button-clear {
+  min-height: 38px;
+  padding: 0 10px;
+}
+
+.button-secondary {
+  border: 1px solid #424b5e;
+  background: #242b39;
+  color: #e5e8ef;
+}
+
+.button-secondary:hover {
+  background: #303849;
+}
+
+.button-clear {
+  border: 1px solid #424b5e;
+  background: transparent;
+  color: #a9b0bd;
+}
+
+.button-clear:hover {
+  background: #242b39;
+  color: #ff938a;
+}
+
+.fine-print {
+  margin: 9px 0 0;
+  line-height: 1.5;
+}
+
+.inline-status {
+  min-height: 14px;
+  margin: 6px 0 0;
+  color: #94d9b2;
+  font-size: 10px;
 }
 
 .message {
@@ -622,6 +723,14 @@ footer {
 
   .search-control input {
     min-height: 42px;
+  }
+
+  .settings-control {
+    flex-wrap: wrap;
+  }
+
+  .settings-control input {
+    flex-basis: 100%;
   }
 
   .button-primary {

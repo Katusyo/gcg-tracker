@@ -15,7 +15,11 @@ npm start
 only the production bundle, run `npm run build`; the files are written to
 `dist/`.
 
-Set `TCG_API_KEY` in the ignored `.env` file. The local server forwards card
-searches to the TCG API with the `X-API-Key` header, so the key is not included
-in the browser bundle. Deck data is saved in the current browser's local
-storage.
+On the local app, enter your TCG API key in **API settings**. It is saved in
+that browser's local storage and sent to the local proxy, which adds it to the
+TCG API request. It is not embedded in the app bundle. Deck data is also saved
+in the current browser's local storage.
+
+GitHub Pages is static hosting and cannot run the API proxy. The published
+page therefore disables card search; use `npm start` locally until you deploy
+a separate backend proxy.

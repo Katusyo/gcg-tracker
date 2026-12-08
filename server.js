@@ -5,13 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.join(root, "dist");
-const apiKey = process.env.TCG_API_KEY?.trim();
 const port = Number(process.env.PORT ?? 3000);
 const apiUrl = "https://api.tcgapi.dev/v1/search";
-
-if (!apiKey) {
-  throw new Error("TCG_API_KEY is missing. Add it to the ignored .env file before starting the app.");
-}
 
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
@@ -42,12 +37,18 @@ async function handleSearch(request, response, requestUrl) {
     return;
   }
 
+  const apiKey = request.headers["x-api-key"];
+  if (typeof apiKey !== "string" || !apiKey.trim()) {
+    respond(response, 401, JSON.stringify({ error: "An API key is required." }), "application/json; charset=utf-8");
+    return;
+  }
+
   const upstreamUrl = new URL(apiUrl);
   upstreamUrl.search = new URLSearchParams({ q: query, game: "gundam-card-game" }).toString();
   const upstream = await fetch(upstreamUrl, {
     headers: {
       Accept: "application/json",
-      "X-API-Key": apiKey,
+      "X-API-Key": apiKey.trim(),
     },
   });
 

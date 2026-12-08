@@ -2,11 +2,13 @@ import "./styles.css";
 
 const API_URL = "/api/search";
 const DECK_STORAGE = "gcg-tracker-deck";
-const LEGACY_API_KEY_STORAGE = "gcg-tracker-api-key";
+const API_KEY_STORAGE = "gcg-tracker-api-key";
 const colors = ["red", "purple", "blue", "white", "green"];
 
 const elements = {
+  apiKey: document.querySelector("#api-key"),
   cardCount: document.querySelector("#card-count"),
+  clearApiKey: document.querySelector("#clear-api-key"),
   colorFilter: document.querySelector("#color-filter"),
   countMessage: document.querySelector("#count-message"),
   deckList: document.querySelector("#deck-list"),
@@ -19,6 +21,10 @@ const elements = {
   searchQuery: document.querySelector("#search-query"),
   searchResults: document.querySelector("#search-results"),
   searchStatus: document.querySelector("#search-status"),
+  searchUnavailable: document.querySelector("#search-unavailable"),
+  settings: document.querySelector(".settings"),
+  settingsForm: document.querySelector("#settings-form"),
+  settingsStatus: document.querySelector("#settings-status"),
   visibleCount: document.querySelector("#visible-count"),
 };
 
@@ -61,15 +67,27 @@ function readDeck() {
   }
 }
 
+const isLocalApp = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
 const storedDeck = readDeck();
+const storedApiKey = isLocalApp ? getStoredValue(API_KEY_STORAGE) : { value: null, error: null };
 let deck = storedDeck.deck;
 let activeSearch;
-let legacyKeyRemovalFailed = false;
+let hostedKeyRemovalFailed = false;
 
-try {
-  localStorage.removeItem(LEGACY_API_KEY_STORAGE);
-} catch (error) {
-  legacyKeyRemovalFailed = true;
+if (storedApiKey.value) {
+  elements.apiKey.value = storedApiKey.value;
+  elements.settingsStatus.textContent = "Saved API key loaded from this browser.";
+}
+if (storedApiKey.error) {
+  elements.settingsStatus.textContent = "Could not read the API key saved in this browser.";
+  elements.settingsStatus.classList.add("error");
+}
+if (!isLocalApp) {
+  try {
+    localStorage.removeItem(API_KEY_STORAGE);
+  } catch (error) {
+    hostedKeyRemovalFailed = true;
+  }
 }
 
 function formatCurrency(value) {
@@ -93,6 +111,16 @@ function saveDeck() {
   } catch (error) {
     setStatus(elements.deckStatus, "Could not save your deck to local storage.", "error");
     return false;
+  }
+}
+
+function saveApiKey(value) {
+  try {
+    localStorage.setItem(API_KEY_STORAGE, value);
+    setStatus(elements.settingsStatus, "API key saved in this browser.", "success");
+    setStatus(elements.searchStatus, "API key ready. Search for a card by name.");
+  } catch (error) {
+    setStatus(elements.settingsStatus, "Could not save the API key in this browser.", "error");
   }
 }
 
@@ -339,6 +367,13 @@ elements.searchForm.addEventListener("submit", async (event) => {
     setStatus(elements.searchStatus, "Enter a card name to search.", "error");
     return;
   }
+  const apiKey = elements.apiKey.value.trim();
+  if (!apiKey) {
+    setStatus(elements.searchStatus, "Add your API key in API settings before searching.", "error");
+    elements.settings.open = true;
+    elements.apiKey.focus();
+    return;
+  }
   activeSearch?.abort();
   activeSearch = new AbortController();
   const request = activeSearch;
@@ -351,10 +386,12 @@ elements.searchForm.addEventListener("submit", async (event) => {
     const url = new URL(API_URL, window.location.origin);
     url.search = new URLSearchParams({ q: query }).toString();
     const response = await fetch(url, {
+      headers: { "X-API-Key": apiKey },
       signal: request.signal,
     });
     if (!response.ok) {
-      throw new Error(`Card search failed (${response.status} ${response.statusText}). Check your API key and try again.`);
+      const keyHint = [401, 403].includes(response.status) ? " Check the API key." : "";
+      throw new Error(`Card search failed (${response.status} ${response.statusText}).${keyHint}`);
     }
     const payload = await response.json();
     const rawCards = extractCards(payload);
@@ -415,10 +452,40 @@ elements.deckList.addEventListener("change", (event) => {
   saveDeck();
 });
 
+elements.settingsForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const apiKey = elements.apiKey.value.trim();
+  if (!apiKey) {
+    setStatus(elements.settingsStatus, "Enter an API key before saving.", "error");
+    return;
+  }
+  saveApiKey(apiKey);
+});
+
+elements.clearApiKey.addEventListener("click", () => {
+  try {
+    localStorage.removeItem(API_KEY_STORAGE);
+    elements.apiKey.value = "";
+    setStatus(elements.settingsStatus, "API key removed from this browser.");
+    setStatus(elements.searchStatus, "Enter an API key in settings to search.");
+  } catch (error) {
+    setStatus(elements.settingsStatus, "Could not remove the saved API key.", "error");
+  }
+});
+
 elements.colorFilter.addEventListener("change", renderDeck);
 if (storedDeck.error) {
   setStatus(elements.deckStatus, storedDeck.error, "error");
-} else if (legacyKeyRemovalFailed) {
-  setStatus(elements.deckStatus, "Could not clear the API key saved by the previous version.", "error");
+}
+if (!isLocalApp) {
+  elements.settings.hidden = true;
+  elements.searchForm.hidden = true;
+  elements.searchStatus.hidden = true;
+  elements.searchUnavailable.hidden = false;
+  if (hostedKeyRemovalFailed) {
+    elements.searchUnavailable.append(
+      document.createTextNode(" A previously saved key could not be cleared from this browser."),
+    );
+  }
 }
 renderDeck();

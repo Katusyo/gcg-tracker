@@ -4,7 +4,7 @@
   "description": "A Gundam card game tracker",
   "main": "index.js",
   "scripts": {
-    "start": "npm run build && node --env-file=.env server.js",
+    "start": "npm run build && node server.js",
     "build": "webpack --mode production",
     "test": "node --test"
   },
