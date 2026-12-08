@@ -11,15 +11,33 @@ npm install
 npm start
 ```
 
-`npm start` builds the app and runs it at `http://127.0.0.1:3000`. To create
-only the production bundle, run `npm run build`; the files are written to
-`dist/`.
+`npm start` runs the static app locally at `http://127.0.0.1:8080`. To create
+the production bundle, run `npm run build`; the files are written to `dist/`.
 
-On the local app, enter your TCG API key in **API settings**. It is saved in
-that browser's local storage and sent to the local proxy, which adds it to the
-TCG API request. It is not embedded in the app bundle. Deck data is also saved
-in the current browser's local storage.
+## Deploy the private API proxy
 
-GitHub Pages is static hosting and cannot run the API proxy. The published
-page therefore disables card search; use `npm start` locally until you deploy
-a separate backend proxy.
+GitHub Pages is static hosting, so the API key must be stored as a Cloudflare
+Worker secret rather than in the browser or the site bundle.
+
+1. Install Wrangler and sign in to your Cloudflare account:
+
+   ```sh
+   npm install
+   npx wrangler login
+   ```
+
+2. Deploy the proxy and set the API key as a secret. Wrangler prompts for the
+   key without adding it to the repository:
+
+   ```sh
+   npm run deploy:api
+   npm run set:api-key
+   ```
+
+3. Copy the Worker URL printed during deployment, such as
+   `https://gcg-tracker-api.<your-account>.workers.dev`, into the page's
+   **Search settings**. The URL is saved in the current browser. The key stays
+   in Cloudflare and is never sent to the browser.
+
+The Worker only accepts requests from this GitHub Pages site and local
+development hosts, and proxies Gundam Card Game name searches to the TCG API.

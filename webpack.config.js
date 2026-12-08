@@ -18,12 +18,6 @@ export default (_environment, argv) => {
     devServer: {
       static: "./dist",
       hot: true,
-      proxy: [
-        {
-          context: ["/api"],
-          target: "http://127.0.0.1:3000",
-        },
-      ],
     },
     module: {
       rules: [

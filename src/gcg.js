@@ -1,14 +1,14 @@
 import "./styles.css";
 
-const API_URL = "/api/search";
 const DECK_STORAGE = "gcg-tracker-deck";
-const API_KEY_STORAGE = "gcg-tracker-api-key";
+const API_PROXY_STORAGE = "gcg-tracker-api-proxy-url";
+const LEGACY_API_KEY_STORAGE = "gcg-tracker-api-key";
 const colors = ["red", "purple", "blue", "white", "green"];
 
 const elements = {
-  apiKey: document.querySelector("#api-key"),
+  apiProxyUrl: document.querySelector("#api-proxy-url"),
   cardCount: document.querySelector("#card-count"),
-  clearApiKey: document.querySelector("#clear-api-key"),
+  clearApiProxy: document.querySelector("#clear-api-proxy"),
   colorFilter: document.querySelector("#color-filter"),
   countMessage: document.querySelector("#count-message"),
   deckList: document.querySelector("#deck-list"),
@@ -67,27 +67,24 @@ function readDeck() {
   }
 }
 
-const isLocalApp = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
 const storedDeck = readDeck();
-const storedApiKey = isLocalApp ? getStoredValue(API_KEY_STORAGE) : { value: null, error: null };
+const storedApiProxy = getStoredValue(API_PROXY_STORAGE);
 let deck = storedDeck.deck;
 let activeSearch;
-let hostedKeyRemovalFailed = false;
 
-if (storedApiKey.value) {
-  elements.apiKey.value = storedApiKey.value;
-  elements.settingsStatus.textContent = "Saved API key loaded from this browser.";
+if (storedApiProxy.value) {
+  elements.apiProxyUrl.value = storedApiProxy.value;
+  elements.settingsStatus.textContent = "Saved Worker URL loaded from this browser.";
 }
-if (storedApiKey.error) {
-  elements.settingsStatus.textContent = "Could not read the API key saved in this browser.";
+if (storedApiProxy.error) {
+  elements.settingsStatus.textContent = "Could not read the Worker URL saved in this browser.";
   elements.settingsStatus.classList.add("error");
 }
-if (!isLocalApp) {
-  try {
-    localStorage.removeItem(API_KEY_STORAGE);
-  } catch (error) {
-    hostedKeyRemovalFailed = true;
-  }
+try {
+  localStorage.removeItem(LEGACY_API_KEY_STORAGE);
+} catch (error) {
+  elements.settingsStatus.textContent = "Could not remove the API key saved by the previous version.";
+  elements.settingsStatus.classList.add("error");
 }
 
 function formatCurrency(value) {
@@ -114,13 +111,28 @@ function saveDeck() {
   }
 }
 
-function saveApiKey(value) {
+function saveApiProxyUrl(value) {
   try {
-    localStorage.setItem(API_KEY_STORAGE, value);
-    setStatus(elements.settingsStatus, "API key saved in this browser.", "success");
-    setStatus(elements.searchStatus, "API key ready. Search for a card by name.");
+    localStorage.setItem(API_PROXY_STORAGE, value);
+    setStatus(elements.settingsStatus, "Worker URL saved in this browser.", "success");
+    elements.searchUnavailable.hidden = true;
+    setStatus(elements.searchStatus, "Worker connected. Search for a card by name.");
   } catch (error) {
-    setStatus(elements.settingsStatus, "Could not save the API key in this browser.", "error");
+    setStatus(elements.settingsStatus, "Could not save the Worker URL in this browser.", "error");
+  }
+}
+
+function validProxyUrl(value) {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      ["/", "/search"].includes(url.pathname) &&
+      !url.search &&
+      !url.hash
+    );
+  } catch (error) {
+    return false;
   }
 }
 
@@ -362,16 +374,17 @@ function renderDeck() {
 
 elements.searchForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const proxyUrl = elements.apiProxyUrl.value.trim();
+  if (!validProxyUrl(proxyUrl)) {
+    setStatus(elements.searchStatus, "Set a valid HTTPS Worker URL in Search settings first.", "error");
+    elements.settings.open = true;
+    elements.apiProxyUrl.focus();
+    return;
+  }
+
   const query = elements.searchQuery.value.trim();
   if (!query) {
     setStatus(elements.searchStatus, "Enter a card name to search.", "error");
-    return;
-  }
-  const apiKey = elements.apiKey.value.trim();
-  if (!apiKey) {
-    setStatus(elements.searchStatus, "Add your API key in API settings before searching.", "error");
-    elements.settings.open = true;
-    elements.apiKey.focus();
     return;
   }
   activeSearch?.abort();
@@ -383,15 +396,20 @@ elements.searchForm.addEventListener("submit", async (event) => {
   setStatus(elements.searchStatus, "Searching the card database…");
 
   try {
-    const url = new URL(API_URL, window.location.origin);
+    const url = new URL(proxyUrl);
     url.search = new URLSearchParams({ q: query }).toString();
     const response = await fetch(url, {
-      headers: { "X-API-Key": apiKey },
       signal: request.signal,
     });
     if (!response.ok) {
-      const keyHint = [401, 403].includes(response.status) ? " Check the API key." : "";
-      throw new Error(`Card search failed (${response.status} ${response.statusText}).${keyHint}`);
+      const errorText = await response.text();
+      let details = "";
+      try {
+        details = JSON.parse(errorText).error ?? "";
+      } catch (error) {
+        details = "";
+      }
+      throw new Error(`Card search failed (${response.status} ${response.statusText}).${details ? ` ${details}` : ""}`);
     }
     const payload = await response.json();
     const rawCards = extractCards(payload);
@@ -454,22 +472,23 @@ elements.deckList.addEventListener("change", (event) => {
 
 elements.settingsForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const apiKey = elements.apiKey.value.trim();
-  if (!apiKey) {
-    setStatus(elements.settingsStatus, "Enter an API key before saving.", "error");
+  const proxyUrl = elements.apiProxyUrl.value.trim();
+  if (!validProxyUrl(proxyUrl)) {
+    setStatus(elements.settingsStatus, "Enter a valid HTTPS Worker URL.", "error");
     return;
   }
-  saveApiKey(apiKey);
+  saveApiProxyUrl(proxyUrl);
 });
 
-elements.clearApiKey.addEventListener("click", () => {
+elements.clearApiProxy.addEventListener("click", () => {
   try {
-    localStorage.removeItem(API_KEY_STORAGE);
-    elements.apiKey.value = "";
-    setStatus(elements.settingsStatus, "API key removed from this browser.");
-    setStatus(elements.searchStatus, "Enter an API key in settings to search.");
+    localStorage.removeItem(API_PROXY_STORAGE);
+    elements.apiProxyUrl.value = "";
+    setStatus(elements.settingsStatus, "Worker URL removed from this browser.");
+    setStatus(elements.searchStatus, "Set a Worker URL in Search settings to search.");
+    elements.searchUnavailable.hidden = false;
   } catch (error) {
-    setStatus(elements.settingsStatus, "Could not remove the saved API key.", "error");
+    setStatus(elements.settingsStatus, "Could not remove the saved Worker URL.", "error");
   }
 });
 
@@ -477,15 +496,7 @@ elements.colorFilter.addEventListener("change", renderDeck);
 if (storedDeck.error) {
   setStatus(elements.deckStatus, storedDeck.error, "error");
 }
-if (!isLocalApp) {
-  elements.settings.hidden = true;
-  elements.searchForm.hidden = true;
-  elements.searchStatus.hidden = true;
+if (!validProxyUrl(storedApiProxy.value ?? "")) {
   elements.searchUnavailable.hidden = false;
-  if (hostedKeyRemovalFailed) {
-    elements.searchUnavailable.append(
-      document.createTextNode(" A previously saved key could not be cleared from this browser."),
-    );
-  }
 }
 renderDeck();

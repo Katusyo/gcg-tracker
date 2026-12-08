@@ -4,8 +4,10 @@
   "description": "A Gundam card game tracker",
   "main": "index.js",
   "scripts": {
-    "start": "npm run build && node server.js",
+    "start": "webpack serve --open --host 127.0.0.1",
     "build": "webpack --mode production",
+    "deploy:api": "wrangler deploy",
+    "set:api-key": "wrangler secret put TCG_API_KEY",
     "test": "node --test"
   },
   "repository": {
@@ -26,6 +28,7 @@
     "style-loader": "^4.0.0",
     "webpack": "^5.113.0",
     "webpack-cli": "^7.3.1",
-    "webpack-dev-server": "^6.1.0"
+    "webpack-dev-server": "^6.1.0",
+    "wrangler": "^4.171.0"
   }
 }
